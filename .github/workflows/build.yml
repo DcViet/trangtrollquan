@@ -1,0 +1,132 @@
+# Workflow dùng chung: cài Godot, chạy test tự động, xuất bản Windows / Linux / Web / Android.
+# Được gọi bởi ci.yml (bản debug) và release.yml (bản phát hành).
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: "debug hoặc release"
+        type: string
+        required: true
+      version:
+        description: "Số phiên bản ghi vào game (vd 0.2.0)"
+        type: string
+        required: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_USER:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_DIR: ${{ github.workspace }}/../godot
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot + export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_DIR }}
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Tải Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$GODOT_DIR" && cd "$GODOT_DIR"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot && rm godot.zip
+          unzip -q templates.tpz && rm templates.tpz
+
+      - name: Cài Godot + templates
+        run: |
+          echo "$GODOT_DIR" >> "$GITHUB_PATH"
+          tdir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          cp -r "$GODOT_DIR/templates/." "$tdir/"
+          "$GODOT_DIR/godot" --version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cấu hình Android SDK + khoá ký
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          # tạo file editor settings rồi trỏ tới Android SDK / JDK có sẵn trên máy CI
+          godot --headless --editor --quit || true
+          es=$(ls "$HOME"/.config/godot/editor_settings-*.tres | head -1)
+          echo "export/android/android_sdk_path = \"$ANDROID_SDK_ROOT\"" >> "$es"
+          echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$es"
+          # khoá debug (tạo mới mỗi lần, chỉ dùng cho bản debug)
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" > /dev/null
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          # khoá phát hành (chỉ có khi đã thêm secrets)
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_KEY=1" >> "$GITHUB_ENV"
+          fi
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${{ secrets.ANDROID_KEYSTORE_USER }}" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Ghi số phiên bản
+        run: |
+          v="${{ inputs.version }}"
+          sed -i "s/^config\/version=.*/config\/version=\"$v\"/" project.godot
+          sed -i "s/^version\/name=.*/version\/name=\"$v\"/" export_presets.cfg
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          grep -n "config/version" project.godot
+
+      - name: Import tài nguyên
+        run: godot --headless --path . --import
+
+      - name: Chạy test tự động (tools/play_test.gd)
+        run: |
+          set -o pipefail
+          godot --headless --fixed-fps 60 --path . -s res://tools/play_test.gd 2>&1 | tee test.log
+          grep -q "XONG — số lỗi: 0" test.log
+
+      - name: Xuất bản (${{ inputs.mode }})
+        run: |
+          mode="${{ inputs.mode }}"
+          out="dist"
+          mkdir -p build/windows build/linux build/web build/android "$out"
+          ex() { godot --headless --path . --export-$mode "$1" "$2"; test -s "$2" || { echo "::error::Xuất $1 thất bại"; exit 1; }; }
+          ex "Windows Desktop" build/windows/TrangTrollQuan.exe
+          ex "Linux" build/linux/TrangTrollQuan.x86_64
+          ex "Web" build/web/index.html
+          name="TrangTrollQuan-${{ inputs.version }}-$mode"
+          (cd build/windows && zip -qr "../../$out/$name-windows.zip" .)
+          (cd build/linux && chmod +x TrangTrollQuan.x86_64 && zip -qr "../../$out/$name-linux.zip" .)
+          (cd build/web && zip -qr "../../$out/$name-web.zip" .)
+          if [ "$mode" = "debug" ] || [ -n "$HAS_RELEASE_KEY" ]; then
+            ex "Android" build/android/TrangTrollQuan.apk
+            cp build/android/TrangTrollQuan.apk "$out/$name-android.apk"
+          else
+            echo "::warning::Chưa có secrets ANDROID_KEYSTORE_* nên bỏ qua bản Android phát hành."
+          fi
+          ls -la "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrangTrollQuan-${{ inputs.version }}-${{ inputs.mode }}
+          path: dist/*
+          retention-days: 14

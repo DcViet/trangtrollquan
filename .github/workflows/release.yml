@@ -1,0 +1,54 @@
+# Luồng PHÁT HÀNH: đẩy tag dạng v1.2.3 (hoặc bấm chạy tay) -> test + build release -> GitHub Release.
+#   git tag v0.1.0 && git push origin v0.1.0
+# Bản Android phát hành cần 3 secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER, ANDROID_KEYSTORE_PASSWORD
+# (thiếu thì vẫn phát hành Windows / Linux / Web, bỏ qua Android).
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản (vd 0.2.0) — sẽ tạo tag v<phiên bản>"
+        required: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then v="${{ inputs.version }}"; else v="${GITHUB_REF_NAME#v}"; fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      mode: release
+      version: ${{ needs.version.outputs.v }}
+    secrets: inherit
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TrangTrollQuan-${{ needs.version.outputs.v }}-release
+          path: dist
+      - name: Tạo GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v${{ needs.version.outputs.v }}"
+          gh release create "$tag" dist/* \
+            --target "${{ github.sha }}" \
+            --title "Trạng Troll Quan $tag" \
+            --generate-notes

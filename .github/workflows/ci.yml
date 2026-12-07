@@ -1,0 +1,45 @@
+# Luồng DEBUG: mỗi lần đẩy lên main (hoặc mở PR) -> test + build debug.
+# Đẩy lên main thì cập nhật luôn bản phát hành thử "debug-latest" để tải về chơi.
+name: ci-debug
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      mode: debug
+      version: 0.0.0-dev.${{ github.run_number }}
+
+  publish-debug:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TrangTrollQuan-0.0.0-dev.${{ github.run_number }}-debug
+          path: dist
+      - name: Cập nhật bản debug-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete debug-latest --yes --cleanup-tag || true
+          gh release create debug-latest dist/* \
+            --prerelease \
+            --target "${{ github.sha }}" \
+            --title "Bản debug mới nhất (dev.${{ github.run_number }})" \
+            --notes "Bản debug tự động từ commit ${{ github.sha }}. Có thể còn lỗi — chỉ để chơi thử."

@@ -1,0 +1,4 @@
+# Godot: giữ xuống dòng LF trên mọi máy
+* text=auto eol=lf
+*.png binary
+*.tpz binary
