@@ -57,7 +57,7 @@ jobs:
           cp -r "$GODOT_DIR/templates/." "$tdir/"
           "$GODOT_DIR/godot" --version
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
