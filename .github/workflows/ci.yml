@@ -43,3 +43,27 @@ jobs:
             --target "${{ github.sha }}" \
             --title "Bản debug mới nhất (dev.${{ github.run_number }})" \
             --notes "Bản debug tự động từ commit ${{ github.sha }}. Có thể còn lỗi — chỉ để chơi thử."
+
+  # Đưa bản Web lên GitHub Pages -> chơi online tại https://dcviet.github.io/trangtrollquan/
+  pages:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TrangTrollQuan-0.0.0-dev.${{ github.run_number }}-debug
+          path: dist
+      - name: Giải nén bản Web
+        run: mkdir site && unzip -q dist/*-web.zip -d site && ls site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

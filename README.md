@@ -1,5 +1,7 @@
 # Trạng Troll Quan — phiêu lưu chơi khăm (Godot 4.7)
 
+**Chơi ngay trên trình duyệt:** https://dcviet.github.io/trangtrollquan/
+
 Thể loại chơi khăm (prank), nhưng **không lẻn vào nhà**: mỗi màn là một vùng đất mở. Quỳnh đi khắp nơi nhặt nguyên liệu, giúp dân, tìm đồ ẩn, đặt bẫy **ngoài đường** trên lộ trình của kẻ hống hách, rồi lẩn vào bụi tre xem hắn dính bẫy.
 
 ## Hành trình
@@ -162,3 +164,5 @@ git push origin v0.1.0
 | `ANDROID_KEYSTORE_PASSWORD` | mật khẩu |
 
 Chưa có các secret này thì luồng phát hành vẫn chạy, chỉ bỏ qua Android. Bản debug tự tạo khoá debug mỗi lần, không cần secret. Cấu hình xuất bản nằm ở `export_presets.cfg` (sửa được trong Godot: *Project → Export*).
+
+**Chơi online:** https://dcviet.github.io/trangtrollquan/ — bản Web debug mới nhất, tự cập nhật mỗi lần đẩy lên `main` (job `pages` trong `ci.yml`).
