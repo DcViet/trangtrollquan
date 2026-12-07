@@ -47,7 +47,7 @@ godot --path E:\dcv-game\trangtrollquan
 | Nhặt nguyên liệu | Đi ngang qua điểm lấp lánh (tre, mây, thóc, giun — mọc lại sau 22 giây) |
 | Chọn bẫy | Phím 1–6 hoặc bấm ô bẫy (mỗi màn mở các loại khác nhau) |
 | Đặt bẫy | Space / nút **ĐẶT BẪY** — đặt ngay chỗ Quỳnh đang đứng (E cũng đặt bẫy khi không đứng cạnh ai) |
-| Cảm ứng | Trên điện thoại / màn hình chạm: **joystick ảo** góc trái để đi, nút **ĐẶT BẪY** và **NÓI CHUYỆN** góc phải, chạm ô bẫy để chọn. Tự hiện khi chạm màn hình; phím **J** bật/tắt để thử trên máy tính |
+| Cảm ứng (kiểu ARPG mobile) | **Joystick ảo** góc trái để đi. **Vòng kỹ năng** góc phải: mỗi bẫy là một nút tròn xếp cung, **bấm là đặt ngay** tại chân Quỳnh (hồi chiêu 1,6 giây mỗi loại, mờ khi thiếu đồ); nút chính to = nói chuyện khi đứng gần dân làng, còn lại là đặt lại bẫy vừa dùng. Camera gần hơn, HUD gọn. Tự bật khi chạm màn hình; phím **J** bật/tắt để thử trên máy tính |
 | Nói chuyện | Đứng gần dân làng bấm **E**, hoặc nhấp vào người đó. Space / nhấp để qua lời thoại |
 | Nấp | Đứng trong bụi tre: quan không thấy (trừ khi đứng sát bên) |
 
@@ -117,6 +117,7 @@ scripts/duel_data.gd      bộ câu đối đáp khi bị bắt (16 câu tục n
 scripts/main.gd           luồng game: chọn màn, hộp thoại, nhiệm vụ, bẫy, đối đáp, thắng/thua, lưu tiến độ
 scripts/hud.gd            giao diện: HUD, hộp thoại, bản đồ chọn màn, đối đáp, màn kết, điều khiển cảm ứng
 scripts/joystick.gd       joystick ảo (kiểu nổi: chạm đâu tâm cần ở đó)
+scripts/skill_wheel.gd    vòng kỹ năng kiểu ARPG: nút tròn xếp cung, hồi chiêu, bấm là đặt
 tools/layouts/level_N.gd  bố cục từng màn mô tả bằng đường cong (sông, đường, nhà, cây, lộ trình...)
 tools/build_levels.gd     sinh level_N.tscn từ layouts (GHI ĐÈ bản đồ đã sửa tay!)
 tools/play_test.gd        thử 13 nhóm tình huống tự động trên cả 4 màn

@@ -15,6 +15,8 @@ const FEAST_REVEAL_RAGE := 10.0   # quan đọc ra «Đại phong» = lọ tươ
 const FEAST_MULT := 1.2           # đang đói chờ mầm đá: dính bẫy tức thêm 20%
 const FEAST_COOLDOWN := 75.0      # bị lừa xong, phải đợi bấy lâu mới mời lại được
 const CAMERA_ZOOM := 1.45
+const CAMERA_ZOOM_TOUCH := 1.75   # kiểu ARPG mobile: nhìn gần hơn
+const SKILL_COOLDOWN := 1.6       # giây hồi chiêu sau khi đặt một loại bẫy
 const TALK_DIST := 70.0
 const SAVE_PATH := "user://progress.cfg"
 
@@ -88,6 +90,8 @@ var duel_done := false
 var duel_ok := false
 var duels_won := 0
 var duel_catcher: Quan
+var skill_cd := {}
+var last_kind := ""
 var feast_cd := 0.0
 var feast_hits := 0
 
@@ -106,6 +110,14 @@ func _ready() -> void:
 	hud.start_pressed.connect(_on_start_pressed)
 	hud.place_pressed.connect(_place_trap)
 	hud.talk_pressed.connect(_talk_nearest)
+	hud.wheel.skill_pressed.connect(func(k: String):
+		_select(Trap.ORDER.find(k))
+		_place_trap())
+	hud.wheel.main_pressed.connect(func():
+		if not _talk_nearest():
+			if last_kind != "":
+				_select(Trap.ORDER.find(last_kind))
+			_place_trap())
 	if DisplayServer.is_touchscreen_available():
 		hud.set_touch_mode(true)
 	hud.trap_selected.connect(_select)
@@ -266,8 +278,11 @@ func _reset_state() -> void:
 func _begin_play() -> void:
 	state = G.PLAY
 	warmup = 3
+	skill_cd.clear()
+	last_kind = ""
 	hud.hide_dialog()
 	hud.show_play()
+	camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
 	_apply_profile()
 	hud.update_profile(profile)
 	_refresh_inventory()
@@ -500,7 +515,15 @@ func _physics_process(delta: float) -> void:
 	var near := _nearest_npc(player.position, TALK_DIST)
 	for n in village.npcs:
 		n.show_prompt(n == near)
-	hud.show_talk_button(near != null)
+	for k in skill_cd.keys():
+		skill_cd[k] = maxf(skill_cd[k] - delta / SKILL_COOLDOWN, 0.0)
+		if skill_cd[k] <= 0:
+			skill_cd.erase(k)
+	if hud.touch_mode:
+		var aff := {}
+		for k in allowed_traps:
+			aff[k] = _can_afford(k)
+		hud.update_wheel(allowed_traps, aff, skill_cd, near != null, last_kind)
 	if villager and villager.gift_cd <= 0 and Village.gdist(player.position, villager.position) < 60:
 		villager.gift_cd = 45
 		inv["thoc"] += 1 + profile.gift_bonus()
@@ -710,6 +733,8 @@ func _place_trap() -> void:
 	if not _can_afford(k):
 		hud.toast("Chưa đủ nguyên liệu cho %s." % Trap.DEFS[k]["name"], Color(1, 0.6, 0.5))
 		return
+	if skill_cd.get(k, 0.0) > 0:
+		return
 	for t in traps:
 		if is_instance_valid(t) and Village.gdist(t.at, pos) < 30:
 			hud.toast("Chỗ này có bẫy rồi.", Color(1, 0.6, 0.5))
@@ -740,6 +765,8 @@ func _place_trap() -> void:
 				seen_by = w
 	var t := Trap.new()
 	t.setup(k, pos, seen_by != null)
+	skill_cd[k] = 1.0
+	last_kind = k
 	ents.add_child(t)
 	traps.append(t)
 	if seen_by:
@@ -909,7 +936,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if not _talk_nearest():
 					_place_trap()
 			KEY_J:
-				hud.set_touch_mode(not hud.touch_mode)   # bật/tắt joystick để thử trên máy tính
+				hud.set_touch_mode(not hud.touch_mode)   # bật/tắt điều khiển cảm ứng để thử trên máy tính
+				camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
 			KEY_SPACE:
 				_place_trap()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:

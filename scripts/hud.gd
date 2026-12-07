@@ -41,6 +41,8 @@ var trap_buttons: Array[Button] = []
 var place_btn: Button
 var talk_btn: Button
 var joystick: Joystick
+var wheel: SkillWheel
+var trap_bar: HBoxContainer
 var touch_mode := false
 var hint_label: Label
 var toast_label: Label
@@ -284,6 +286,7 @@ func _build_bottom() -> void:
 
 	# Ô chọn bẫy
 	var th := HBoxContainer.new()
+	trap_bar = th
 	th.add_theme_constant_override("separation", 6)
 	th.anchor_left = 0.5
 	th.anchor_right = 0.5
@@ -354,6 +357,17 @@ func _build_bottom() -> void:
 	talk_btn.visible = false
 	talk_btn.pressed.connect(func(): talk_pressed.emit())
 	root.add_child(talk_btn)
+	wheel = SkillWheel.new()
+	wheel.anchor_left = 1
+	wheel.anchor_right = 1
+	wheel.anchor_top = 1
+	wheel.anchor_bottom = 1
+	wheel.offset_left = -330
+	wheel.offset_right = -8
+	wheel.offset_top = -330
+	wheel.offset_bottom = -8
+	wheel.visible = false
+	root.add_child(wheel)
 
 	hint_label = _outlined(_label("", 15, Color(1, 0.95, 0.8)), 5)
 	hint_label.anchor_left = 0.5
@@ -619,12 +633,29 @@ func show_title() -> void:
 func set_touch_mode(on: bool) -> void:
 	touch_mode = on
 	joystick.visible = on
-	if not on:
-		talk_btn.visible = false
+	wheel.visible = on
+	# kiểu ARPG: vòng kỹ năng thay cho thanh bẫy + nút đặt + nút nói chuyện riêng
+	trap_bar.visible = not on
+	place_btn.visible = not on
+	hint_label.visible = not on
+	talk_btn.visible = false
+	quest_panel.visible = not on
 
 
-func show_talk_button(on: bool) -> void:
-	talk_btn.visible = touch_mode and on
+func show_talk_button(_on: bool) -> void:
+	pass
+
+
+## Cập nhật vòng kỹ năng: bẫy đang mở, đủ đồ hay không, hồi chiêu, nút chính (nói chuyện / đặt bẫy vừa dùng)
+func update_wheel(allowed: Array, can_afford: Dictionary, cooldown: Dictionary, near_npc: bool, last_kind: String) -> void:
+	if wheel.kinds != allowed:
+		wheel.set_kinds(allowed)
+	if near_npc:
+		wheel.set_state(can_afford, cooldown, "NÓI\nCHUYỆN", null)
+	elif last_kind != "":
+		wheel.set_state(can_afford, cooldown, Trap.DEFS[last_kind]["name"], load(A + Trap.DEFS[last_kind]["icon"]))
+	else:
+		wheel.set_state(can_afford, cooldown, "ĐẶT\nBẪY", null)
 
 
 func show_play() -> void:

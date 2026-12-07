@@ -366,9 +366,19 @@ func _physics_process(delta: float) -> bool:
 				_check(p.position.x - pot.x > 100, "kéo cần sang phải -> Quỳnh đi sang phải (%d px)" % int(p.position.x - pot.x))
 				p.position = _npc("ba_tu").position + Vector2(-30, 10)
 				main._physics_process(1.0 / 60)
-				_check(main.hud.talk_btn.visible, "đứng gần dân làng -> hiện nút NÓI CHUYỆN")
-				main.hud.talk_pressed.emit()
-				_check(main.state == main.G.DIALOG, "bấm nút -> mở hộp thoại")
+				_check(main.hud.wheel.visible and main.hud.wheel.kinds == main.allowed_traps, "vòng kỹ năng hiện đúng các bẫy đang mở")
+				var n0: int = main.traps.size()
+				main.hud.wheel.skill_pressed.emit("trip")
+				_check(main.traps.size() == n0 + 1 and main.last_kind == "trip", "bấm nút Dây vấp -> đặt ngay, nút chính nhớ bẫy vừa dùng")
+				main.inv["tre"] += 5
+				main.inv["day_may"] += 5
+				p.position += Vector2(60, 0)
+				main.hud.wheel.skill_pressed.emit("trip")
+				_check(main.traps.size() == n0 + 1, "đang hồi chiêu -> chưa đặt được cái thứ hai")
+				p.position = _npc("ba_tu").position + Vector2(-30, 10)
+				main._physics_process(1.0 / 60)
+				main.hud.wheel.main_pressed.emit()
+				_check(main.state == main.G.DIALOG, "đứng gần dân làng, bấm nút chính -> nói chuyện")
 				_finish_dialog()
 				main.hud.set_touch_mode(false)
 				step = 43
