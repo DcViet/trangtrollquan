@@ -47,6 +47,7 @@ godot --path E:\dcv-game\trangtrollquan
 | Nhặt nguyên liệu | Đi ngang qua điểm lấp lánh (tre, mây, thóc, giun — mọc lại sau 22 giây) |
 | Chọn bẫy | Phím 1–6 hoặc bấm ô bẫy (mỗi màn mở các loại khác nhau) |
 | Đặt bẫy | Space / nút **ĐẶT BẪY** — đặt ngay chỗ Quỳnh đang đứng (E cũng đặt bẫy khi không đứng cạnh ai) |
+| Cảm ứng | Trên điện thoại / màn hình chạm: **joystick ảo** góc trái để đi, nút **ĐẶT BẪY** và **NÓI CHUYỆN** góc phải, chạm ô bẫy để chọn. Tự hiện khi chạm màn hình; phím **J** bật/tắt để thử trên máy tính |
 | Nói chuyện | Đứng gần dân làng bấm **E**, hoặc nhấp vào người đó. Space / nhấp để qua lời thoại |
 | Nấp | Đứng trong bụi tre: quan không thấy (trừ khi đứng sát bên) |
 
@@ -114,10 +115,11 @@ scripts/villager.gd       dân làng đi lại
 scripts/trap.gd           định nghĩa 6 loại bẫy (tên, nguyên liệu, độ bực) + vẽ nồi mầm đá
 scripts/duel_data.gd      bộ câu đối đáp khi bị bắt (16 câu tục ngữ, ca dao, câu đối dân gian)
 scripts/main.gd           luồng game: chọn màn, hộp thoại, nhiệm vụ, bẫy, đối đáp, thắng/thua, lưu tiến độ
-scripts/hud.gd            giao diện: HUD, hộp thoại, bản đồ chọn màn, đối đáp, màn kết
+scripts/hud.gd            giao diện: HUD, hộp thoại, bản đồ chọn màn, đối đáp, màn kết, điều khiển cảm ứng
+scripts/joystick.gd       joystick ảo (kiểu nổi: chạm đâu tâm cần ở đó)
 tools/layouts/level_N.gd  bố cục từng màn mô tả bằng đường cong (sông, đường, nhà, cây, lộ trình...)
 tools/build_levels.gd     sinh level_N.tscn từ layouts (GHI ĐÈ bản đồ đã sửa tay!)
-tools/play_test.gd        thử 12 nhóm tình huống tự động trên cả 4 màn
+tools/play_test.gd        thử 13 nhóm tình huống tự động trên cả 4 màn
 assets/                   chép từ Trang_Quynh_Bo_Asset (assets/ + bo_sung/)
 ```
 
@@ -152,7 +154,7 @@ Chụp nhanh vài cảnh (bản đồ vùng, hộp thoại, toàn cảnh 4 màn)
 - Âm thanh: tiếng "ùm", chim vỗ cánh, quan quát — ảnh hưởng lớn tới độ buồn cười.
 - **Hình nhân vật:** Phú ông, quan Huyện, Chúa, lính lệ hiện dùng chung ảnh quan Tri phủ đổi màu áo; dân làng giao việc dùng chung ảnh bà Tú đổi màu. Nên vẽ bộ ảnh riêng (96×96, 4 hướng × 3 tư thế như bộ có sẵn) cho từng người.
 - Thời tiết theo màn (mưa làm đường trơn, sương che tầm nhìn — đã có icon trong bộ asset).
-- Điều khiển cảm ứng: hiện đã nhấp/chạm để đi được; cần thử trên điện thoại thật.
+- Điều khiển cảm ứng đã có joystick + nút; mới thử bằng giả lập trong trình duyệt, cần thử trên điện thoại thật.
 
 ## CI/CD (GitHub Actions)
 

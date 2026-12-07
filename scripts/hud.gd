@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal start_pressed
 signal place_pressed
+signal talk_pressed
 signal trap_selected(index: int)
 signal duel_answer(index: int)
 signal map_level_chosen(index: int)
@@ -38,6 +39,9 @@ var badge_rects := {}
 var res_labels := {}
 var trap_buttons: Array[Button] = []
 var place_btn: Button
+var talk_btn: Button
+var joystick: Joystick
+var touch_mode := false
 var hint_label: Label
 var toast_label: Label
 var combo_label: Label
@@ -325,6 +329,31 @@ func _build_bottom() -> void:
 	place_btn.offset_bottom = -12
 	place_btn.pressed.connect(func(): place_pressed.emit())
 	root.add_child(place_btn)
+	# ---- điều khiển cảm ứng (ẩn cho tới khi phát hiện màn hình chạm) ----
+	joystick = Joystick.new()
+	joystick.anchor_top = 1
+	joystick.anchor_bottom = 1
+	joystick.offset_left = 16
+	joystick.offset_right = 276
+	joystick.offset_top = -370
+	joystick.offset_bottom = -110
+	joystick.visible = false
+	root.add_child(joystick)
+	talk_btn = Button.new()
+	_style_button(talk_btn, 18)
+	talk_btn.text = "NÓI\nCHUYỆN"
+	talk_btn.focus_mode = Control.FOCUS_NONE
+	talk_btn.anchor_left = 1
+	talk_btn.anchor_right = 1
+	talk_btn.anchor_top = 1
+	talk_btn.anchor_bottom = 1
+	talk_btn.offset_left = -170
+	talk_btn.offset_right = -12
+	talk_btn.offset_top = -200
+	talk_btn.offset_bottom = -112
+	talk_btn.visible = false
+	talk_btn.pressed.connect(func(): talk_pressed.emit())
+	root.add_child(talk_btn)
 
 	hint_label = _outlined(_label("", 15, Color(1, 0.95, 0.8)), 5)
 	hint_label.anchor_left = 0.5
@@ -584,6 +613,18 @@ func show_title() -> void:
 	map_layer.visible = false
 	end_layer.visible = false
 	root.visible = false
+
+
+## Bật/tắt điều khiển cảm ứng: joystick + nút nói chuyện; ô bẫy dồn sang phải nhường chỗ.
+func set_touch_mode(on: bool) -> void:
+	touch_mode = on
+	joystick.visible = on
+	if not on:
+		talk_btn.visible = false
+
+
+func show_talk_button(on: bool) -> void:
+	talk_btn.visible = touch_mode and on
 
 
 func show_play() -> void:

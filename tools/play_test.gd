@@ -352,6 +352,27 @@ func _physics_process(delta: float) -> bool:
 			pr.save()
 			step = 41
 		41:
+			print("Tình huống 13: joystick ảo")
+			_restart(0)
+			q.position = v.patrol[0]
+			main.hud.set_touch_mode(true)
+			_check(main.hud.joystick.visible, "bật chế độ cảm ứng -> joystick hiện")
+			pot = p.position
+			main.hud.joystick.dir = Vector2(1, 0)
+			step = 42
+		42:
+			if t > 1.5:
+				main.hud.joystick.dir = Vector2.ZERO
+				_check(p.position.x - pot.x > 100, "kéo cần sang phải -> Quỳnh đi sang phải (%d px)" % int(p.position.x - pot.x))
+				p.position = _npc("ba_tu").position + Vector2(-30, 10)
+				main._physics_process(1.0 / 60)
+				_check(main.hud.talk_btn.visible, "đứng gần dân làng -> hiện nút NÓI CHUYỆN")
+				main.hud.talk_pressed.emit()
+				_check(main.state == main.G.DIALOG, "bấm nút -> mở hộp thoại")
+				_finish_dialog()
+				main.hud.set_touch_mode(false)
+				step = 43
+		43:
 			print("XONG — số lỗi: %d" % fails)
 			quit(1 if fails > 0 else 0)
 	return false

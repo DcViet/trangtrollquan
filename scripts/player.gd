@@ -6,6 +6,7 @@ extends Actor
 const SPEED := 175.0          # px/giây trên mặt đất (~3.7 ô/giây)
 
 var in_hiding := false
+var joy := Vector2.ZERO          # hướng joystick ảo (màn hình), do main đưa vào
 var invulnerable := false
 var inv_t := 0.0
 
@@ -28,6 +29,8 @@ func tick(delta: float) -> void:
 			- float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 			- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	if v.length() < 0.1 and joy.length() > 0.1:
+		v = joy
 	if v.length() > 0.1:
 		stop()
 		steer(v, SPEED, delta)

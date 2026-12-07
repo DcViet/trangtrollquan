@@ -105,6 +105,9 @@ func _ready() -> void:
 	add_child(hud)
 	hud.start_pressed.connect(_on_start_pressed)
 	hud.place_pressed.connect(_place_trap)
+	hud.talk_pressed.connect(_talk_nearest)
+	if DisplayServer.is_touchscreen_available():
+		hud.set_touch_mode(true)
 	hud.trap_selected.connect(_select)
 	hud.duel_answer.connect(_duel_answer)
 	hud.map_level_chosen.connect(func(i): begin_level(i))
@@ -472,6 +475,7 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	feast_cd = maxf(feast_cd - delta, 0)
 	time_left -= delta
+	player.joy = hud.joystick.dir
 	player.tick(delta)
 	for w in watchers:
 		w.tick(delta)
@@ -496,6 +500,7 @@ func _physics_process(delta: float) -> void:
 	var near := _nearest_npc(player.position, TALK_DIST)
 	for n in village.npcs:
 		n.show_prompt(n == near)
+	hud.show_talk_button(near != null)
 	if villager and villager.gift_cd <= 0 and Village.gdist(player.position, villager.position) < 60:
 		villager.gift_cd = 45
 		inv["thoc"] += 1 + profile.gift_bonus()
@@ -864,6 +869,23 @@ func _end(win: bool, summary: String, st := 0) -> void:
 
 
 # ================================================================ điều khiển
+## Nói chuyện với dân làng gần nhất; trả về false nếu không có ai gần.
+func _talk_nearest() -> bool:
+	if state != G.PLAY:
+		return false
+	var npc := _nearest_npc(player.position, TALK_DIST)
+	if npc == null:
+		return false
+	_talk(npc)
+	return true
+
+
+func _input(e: InputEvent) -> void:
+	# chạm màn hình lần đầu -> hiện joystick (trình duyệt điện thoại không báo trước là có cảm ứng)
+	if e is InputEventScreenTouch and not hud.touch_mode:
+		hud.set_touch_mode(true)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	var key: bool = e is InputEventKey and e.pressed and not e.echo
 	match state:
@@ -884,11 +906,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if key:
 		match e.physical_keycode:
 			KEY_E:
-				var npc := _nearest_npc(player.position, TALK_DIST)
-				if npc:
-					_talk(npc)
-				else:
+				if not _talk_nearest():
 					_place_trap()
+			KEY_J:
+				hud.set_touch_mode(not hud.touch_mode)   # bật/tắt joystick để thử trên máy tính
 			KEY_SPACE:
 				_place_trap()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
