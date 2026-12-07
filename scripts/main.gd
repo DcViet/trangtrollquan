@@ -68,6 +68,7 @@ var feast_reveals := 0
 # tiến độ
 var unlocked := 1
 var stars := {}
+var profile := Profile.new()
 
 # hộp thoại
 var dialog_queue: Array = []
@@ -111,6 +112,7 @@ func _ready() -> void:
 	hud.next_pressed.connect(func(): begin_level(mini(level_i + 1, Levels.LEVELS.size() - 1)))
 	hud.dialog_advance.connect(_dialog_next)
 	_load_progress()
+	profile.load_from_disk()
 	hud.show_title()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -146,7 +148,7 @@ func show_map() -> void:
 	state = G.MAP
 	hud.hide_dialog()
 	hud.hide_duel()
-	hud.show_map(unlocked, stars)
+	hud.show_map(unlocked, stars, profile)
 
 
 # ================================================================ nạp màn
@@ -224,6 +226,8 @@ func _reset_state() -> void:
 	day_length = level.get("time", 360.0)
 	allowed_traps = level["traps"].duplicate()
 	inv = level["inv"].duplicate()
+	for k in inv:
+		inv[k] += profile.bag.get(k, 0)     # túi mang từ màn trước
 	rage = 0
 	lives = MAX_LIVES
 	time_left = day_length
@@ -261,6 +265,8 @@ func _begin_play() -> void:
 	warmup = 3
 	hud.hide_dialog()
 	hud.show_play()
+	_apply_profile()
+	hud.update_profile(profile)
 	_refresh_inventory()
 	_update_quest_ui()
 	hud.toast("Làm %s bực mình 100%% trước khi trời tối!" % quan.display_name)
@@ -415,6 +421,8 @@ func _talk(npc: QuestNpc) -> void:
 				quest_state[id] = 3
 				npc.set_state(3)
 				_give_reward(q["reward"])
+				profile.quests_done += 1
+				_xp("tieng", Profile.XP_QUEST)
 				_update_quest_ui()
 				_begin_play_resume())
 		3:
@@ -482,6 +490,7 @@ func _physics_process(delta: float) -> void:
 		if not s.found and Village.gdist(player.position, s.position) < 34:
 			s.collect()
 			found_items[s.item] = true
+			_xp("tieng", Profile.XP_SECRET)
 			hud.toast("Tìm thấy: %s!" % Levels.ITEMS[s.item]["name"], Color(1, 0.9, 0.5))
 			_on_progress()
 	var near := _nearest_npc(player.position, TALK_DIST)
@@ -489,7 +498,7 @@ func _physics_process(delta: float) -> void:
 		n.show_prompt(n == near)
 	if villager and villager.gift_cd <= 0 and Village.gdist(player.position, villager.position) < 60:
 		villager.gift_cd = 45
-		inv["thoc"] += 1
+		inv["thoc"] += 1 + profile.gift_bonus()
 		villager.say("Cháu Quỳnh cầm nắm thóc này!", 2.2)
 		_refresh_inventory()
 	_check_traps()
@@ -587,7 +596,10 @@ func _trap_hit(t: Trap) -> void:
 		feast_hits += 1
 		if feast_hits >= 2:
 			_badge("daiphong")
+	gain *= profile.trap_rage_mul()
 	rage = minf(rage + gain, 100)
+	profile.trap_count += 1
+	_xp("muu", Profile.XP_TRAP + (Profile.XP_SPLASH if splashed else 0) + Profile.XP_COMBO * (combo - 1))
 	var msg := "%s dính %s! +%d%% bực mình" % [quan.display_name, Trap.DEFS[t.kind]["name"], int(gain)]
 	if splashed:
 		msg = "Ùm! %s ngã tõm xuống nước! +%d%%" % [quan.display_name, int(gain)]
@@ -614,6 +626,10 @@ func _check_win() -> void:
 	stars[id] = maxi(stars.get(id, 0), st)
 	unlocked = maxi(unlocked, mini(level_i + 2, Levels.LEVELS.size()))
 	_save_progress()
+	_xp("tieng", Profile.XP_WIN)
+	for k in profile.bag:
+		profile.bag[k] = mini(inv[k], 9)       # mang tối đa 9 mỗi loại sang màn sau
+	profile.save()
 	var summary := "Dính %d bẫy · Bị bắt %d lần · Nhiệm vụ %s · Đồ ẩn %d/%d" % [
 		traps_hit, times_caught, "đủ" if all_q else "chưa đủ", _secrets_found(), village.secrets.size()]
 	_play_dialog(level["outro"], func(): _end(true, summary, st))
@@ -629,6 +645,23 @@ func _on_feast_revealed() -> void:
 		quan.suspicion = minf(quan.suspicion + 40, 99)
 	_on_progress()
 	_check_win()
+
+
+func _xp(stat: String, amount: int) -> void:
+	var lv := profile.gain(stat, amount)
+	hud.update_profile(profile)
+	if lv > 0:
+		hud.level_up(stat, lv)
+		_apply_profile()
+
+
+## Đưa hiệu ứng cấp độ vào quan, lính, điểm nhặt (gọi lúc vào màn và khi lên cấp)
+func _apply_profile() -> void:
+	for w in watchers:
+		w.suspect_mul = profile.suspect_mul()
+	for sp in village.spots:
+		sp.respawn_mul = profile.respawn_mul()
+	_refresh_inventory()
 
 
 func _badge(k: String) -> void:
@@ -682,8 +715,9 @@ func _place_trap() -> void:
 		if k == "lure" and is_instance_valid(t) and t.kind == "lure" and t.armed:
 			hud.toast("Mỗi lúc chỉ dụ được bằng một mồi thơm.", Color(1, 0.6, 0.5))
 			return
-	if traps.size() >= MAX_TRAPS:
-		hud.toast("Đặt tối đa %d bẫy cùng lúc." % MAX_TRAPS, Color(1, 0.6, 0.5))
+	var max_traps := MAX_TRAPS + profile.max_traps_bonus()
+	if traps.size() >= max_traps:
+		hud.toast("Đặt tối đa %d bẫy cùng lúc." % max_traps, Color(1, 0.6, 0.5))
 		return
 	if k == "feast" and feast_cd > 0:
 		hud.toast("Vừa bị lừa ăn mầm đá, đợi %d giây nữa mới dám mời lại." % ceili(feast_cd), Color(1, 0.6, 0.5))
@@ -741,7 +775,7 @@ func _start_duel() -> void:
 	duel_opts.shuffle()
 	duel_correct = duel_opts.find(duel_q["a"])
 	duel_round += 1
-	duel_time = maxf(DUEL_TIME - 2.0 * (duel_round - 1), DUEL_TIME_MIN)
+	duel_time = maxf(DUEL_TIME - 2.0 * (duel_round - 1), DUEL_TIME_MIN) + profile.duel_time_bonus()
 	duel_t = duel_time
 	duel_done = false
 	hud.show_duel(duel_q["q"], duel_opts, duel_round)
@@ -780,10 +814,12 @@ func _duel_finish() -> void:
 		_lose_life()
 		return
 	duels_won += 1
+	profile.duel_wins += 1
+	_xp("chu", Profile.XP_DUEL + (Profile.XP_DUEL_HARD if duel_q["rage"] >= 8 else 0))
 	duel_catcher.speechless(duel_q["quan"], 3.0)
 	player.inv_t = 3.5
 	if duel_catcher == quan:
-		var gain: float = duel_q["rage"]
+		var gain: float = duel_q["rage"] * profile.duel_rage_mul()
 		rage = minf(rage + gain, 100)
 		hud.toast("Đối trúng! %s cứng họng phải tha, +%d%% bực mình" % [quan.display_name, int(gain)], Color(0.75, 1, 0.6))
 		_check_win()
@@ -916,6 +952,16 @@ func _debug_shots(dir: String) -> void:
 	shot.call("06_quest_talk")
 	while state == G.DIALOG:
 		_dialog_next()
+	for i in 8:
+		_xp("muu", 6)
+	_xp("chu", 20)
+	_xp("tieng", 75)
+	await get_tree().create_timer(0.35).timeout
+	shot.call("07_levelup")
+	show_map()
+	await get_tree().create_timer(0.4).timeout
+	shot.call("08_map_profile")
+	profile.reset()
 	for i in 4:
 		begin_level(i, false)
 		await get_tree().create_timer(0.6).timeout

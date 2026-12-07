@@ -55,6 +55,10 @@ var duel_timer: ProgressBar
 var duel_buttons: Array[Button] = []
 var weather := {}
 var head_tex: AtlasTexture
+var stat_bars := {}
+var stat_labels := {}
+var map_profile: Label
+var levelup_label: Label
 var villain_name := "Quan"
 var duel_villain: TextureRect
 var quest_label: Label
@@ -193,6 +197,33 @@ func _build_top_left() -> void:
 	v.add_child(sus_bar)
 	lives_box = HBoxContainer.new()
 	v.add_child(lives_box)
+	v.add_child(HSeparator.new())
+	for k in Profile.STAT_ORDER:
+		var st: Dictionary = Profile.STATS[k]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.tooltip_text = st["desc"]
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		v.add_child(row)
+		row.add_child(_icon(load(A + st["icon"]), 22))
+		var l := _label("%s 1" % st["name"], 12)
+		l.custom_minimum_size = Vector2(96, 0)
+		row.add_child(l)
+		stat_labels[k] = l
+		var pb := ProgressBar.new()
+		pb.show_percentage = false
+		pb.custom_minimum_size = Vector2(110, 10)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pbg := StyleBoxFlat.new()
+		pbg.bg_color = Color(0.25, 0.18, 0.12, 0.8)
+		pbg.set_corner_radius_all(4)
+		var pf := StyleBoxFlat.new()
+		pf.bg_color = st["color"]
+		pf.set_corner_radius_all(4)
+		pb.add_theme_stylebox_override("background", pbg)
+		pb.add_theme_stylebox_override("fill", pf)
+		row.add_child(pb)
+		stat_bars[k] = pb
 
 
 func _build_top_right() -> void:
@@ -326,6 +357,14 @@ func _build_toast() -> void:
 	combo_label.offset_top = 140
 	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(combo_label)
+	levelup_label = _outlined(_label("", 34, Color(1, 0.85, 0.35)), 9)
+	levelup_label.set_anchors_preset(Control.PRESET_CENTER)
+	levelup_label.offset_left = -300
+	levelup_label.offset_right = 300
+	levelup_label.offset_top = -120
+	levelup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	levelup_label.modulate.a = 0
+	root.add_child(levelup_label)
 
 
 func _cover_art(path: String) -> TextureRect:
@@ -639,7 +678,7 @@ func set_villain(n: String, tint: Color) -> void:
 func _build_quest_log() -> void:
 	quest_panel = PanelContainer.new()
 	quest_panel.add_theme_stylebox_override("panel", _panel_style())
-	quest_panel.position = Vector2(12, 172)
+	quest_panel.position = Vector2(12, 262)
 	quest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(quest_panel)
 	quest_label = _label("", 13)
@@ -675,6 +714,18 @@ func _build_map() -> void:
 	var title := _outlined(_label("Hành trình của Quỳnh", 30, Color(1, 0.88, 0.45)), 8)
 	title.position = Vector2(18, 10)
 	map_layer.add_child(title)
+	var pp := PanelContainer.new()
+	pp.add_theme_stylebox_override("panel", _panel_style())
+	pp.anchor_left = 1
+	pp.anchor_right = 1
+	pp.offset_left = -300
+	pp.offset_right = -12
+	pp.offset_top = 12
+	map_layer.add_child(pp)
+	map_profile = _label("", 14)
+	map_profile.custom_minimum_size = Vector2(270, 0)
+	map_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pp.add_child(map_profile)
 	for i in Levels.LEVELS.size():
 		var b := Button.new()
 		_style_button(b, 14)
@@ -686,7 +737,19 @@ func _build_map() -> void:
 		map_buttons.append(b)
 
 
-func show_map(unlocked: int, stars: Dictionary) -> void:
+func show_map(unlocked: int, stars: Dictionary, profile: Profile = null) -> void:
+	if profile:
+		var lines: Array[String] = ["HỒ SƠ TRẠNG"]
+		for k in Profile.STAT_ORDER:
+			var x := profile.xp_in_level(k)
+			lines.append("%s: cấp %d  (%d/%d XP)" % [Profile.STATS[k]["name"], profile.level(k), x[0], x[1]])
+		var bag: Array[String] = []
+		for r in RES_ORDER:
+			if profile.bag.get(r, 0) > 0:
+				bag.append("%d %s" % [profile.bag[r], RES_NAME[r]])
+		lines.append("Túi mang theo: " + (", ".join(bag) if bag.size() > 0 else "trống"))
+		lines.append("Bẫy trúng %d · Đối thắng %d · Việc xong %d" % [profile.trap_count, profile.duel_wins, profile.quests_done])
+		map_profile.text = "\n".join(lines)
 	title_layer.visible = false
 	end_layer.visible = false
 	root.visible = false
@@ -786,3 +849,23 @@ func show_dialog_line(who: String, text: String, portrait: Texture2D, tint: Colo
 
 func hide_dialog() -> void:
 	dialog_layer.visible = false
+
+
+# ---------------------------------------------------------------- hồ sơ Trạng
+func update_profile(p: Profile) -> void:
+	for k in Profile.STAT_ORDER:
+		var x := p.xp_in_level(k)
+		stat_labels[k].text = "%s %d" % [Profile.STATS[k]["name"], p.level(k)]
+		stat_bars[k].max_value = x[1]
+		stat_bars[k].value = x[0]
+
+
+func level_up(stat: String, lv: int) -> void:
+	levelup_label.text = "%s lên cấp %d!" % [Profile.STATS[stat]["name"].to_upper(), lv]
+	levelup_label.modulate.a = 1
+	levelup_label.scale = Vector2(1.4, 1.4)
+	levelup_label.pivot_offset = Vector2(300, 20)
+	var tw := create_tween()
+	tw.tween_property(levelup_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+	tw.tween_interval(1.8)
+	tw.tween_property(levelup_label, "modulate:a", 0.0, 0.5)

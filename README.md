@@ -17,6 +17,18 @@ Bấm "Bắt đầu chơi" → **bản đồ vùng** → chọn màn. Thắng m�
 
 Mỗi màn: **cốt truyện mở đầu / kết thúc** (thẻ truyện + hộp thoại), **2 dân làng giao nhiệm vụ** (dấu "!" trên đầu, tới gần bấm **E**), **3 đồ ẩn** (thấp thoáng trong bụi tre, sau nhà, góc khuất). Sao mỗi màn: ★ thắng · ★ xong mọi nhiệm vụ · ★ tìm đủ đồ ẩn.
 
+## Hồ sơ Trạng (lớp RPG nhẹ)
+
+Quỳnh không có máu hay sức mạnh — sức mạnh của Trạng là trí. Ba chỉ số lên cấp theo cách chơi, **giữ qua các màn** và tự lưu (`user://profile.cfg`):
+
+| Chỉ số | Lên XP khi | Mỗi cấp được |
+|---|---|---|
+| **Mưu mẹo** | bẫy trúng quan (+6, ngã nước +6, liên hoàn +3/bậc) | +8 % độ tức của bẫy; từ cấp 3 thêm 1 bẫy đặt cùng lúc |
+| **Chữ nghĩa** | đối thắng (+12, câu xỏ quan +6) | +1 giây đối đáp, đối thắng quan tức thêm 25 % |
+| **Tiếng tăm** | xong nhiệm vụ (+20), tìm đồ ẩn (+5), thắng màn (+15) | dân cho thêm thóc, nguyên liệu mọc nhanh 8 %; **nhưng** quan nghi nhanh hơn 6 % (nổi tiếng thì khó lẩn) |
+
+Cấp tối đa 6 (XP cần: 30 / 70 / 130 / 220 / 340). **Túi nguyên liệu** mang theo sang màn sau (tối đa 9 mỗi loại), cộng thêm gói nguyên liệu đầu màn. Hồ sơ hiện ở góc trái khi chơi (thanh XP) và ở bản đồ vùng. Cân bằng: sửa `scripts/profile.gd`.
+
 Cốt truyện viết mới, phỏng theo tinh thần giai thoại Trạng Quỳnh dân gian — không dùng nhân vật hay tình tiết của truyện tranh có bản quyền.
 
 ## Chạy
@@ -89,6 +101,7 @@ scenes/levels/level_N.tscn BẢN ĐỒ 4 MÀN — mở và sửa trực tiếp t
 scenes/village_tiles.tres bộ ô isometric (cỏ, đường, nước, cầu, ruộng)
 shaders/terrain.gdshader  vẽ mặt đất: hoà trộn mép cỏ/đường/nước, bờ ruộng, nước gợn, bóng mây
 scripts/village.gd        dựng màn lúc chạy: mặt đất, va chạm nước, navmesh, tầm nhìn, gom NPC/đồ ẩn/lộ trình
+scripts/profile.gd        HỒ SƠ TRẠNG: 3 chỉ số, XP, hiệu ứng cấp độ, túi mang theo, lưu/nạp
 scripts/levels.gd         DỮ LIỆU HÀNH TRÌNH: 4 màn, cốt truyện, phản diện, nhiệm vụ, đồ ẩn, bẫy được dùng
 scripts/quest_npc.gd      dân làng giao nhiệm vụ (kéo thả được)
 scripts/secret.gd         đồ ẩn (kéo thả được)
@@ -104,7 +117,7 @@ scripts/main.gd           luồng game: chọn màn, hộp thoại, nhiệm vụ
 scripts/hud.gd            giao diện: HUD, hộp thoại, bản đồ chọn màn, đối đáp, màn kết
 tools/layouts/level_N.gd  bố cục từng màn mô tả bằng đường cong (sông, đường, nhà, cây, lộ trình...)
 tools/build_levels.gd     sinh level_N.tscn từ layouts (GHI ĐÈ bản đồ đã sửa tay!)
-tools/play_test.gd        thử 11 nhóm tình huống tự động trên cả 4 màn
+tools/play_test.gd        thử 12 nhóm tình huống tự động trên cả 4 màn
 assets/                   chép từ Trang_Quynh_Bo_Asset (assets/ + bo_sung/)
 ```
 

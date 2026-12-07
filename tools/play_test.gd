@@ -326,6 +326,32 @@ func _physics_process(delta: float) -> bool:
 					loop_level += 1
 				step = 30 if loop_level < 4 else 40
 		40:
+			print("Tình huống 12: hồ sơ Trạng — XP, lên cấp, hiệu ứng, túi mang qua màn")
+			main.profile.reset()
+			_restart(0)
+			var pr: Profile = main.profile
+			_check(pr.level("muu") == 1 and main.MAX_TRAPS + pr.max_traps_bonus() == 6, "cấp 1: 6 bẫy, chưa có thưởng")
+			for i in 12:
+				main._xp("muu", 6)
+			_check(pr.level("muu") == 3 and pr.max_traps_bonus() == 1, "72 XP Mưu mẹo -> cấp 3, +1 bẫy (%d)" % (main.MAX_TRAPS + pr.max_traps_bonus()))
+			main._xp("chu", 40)
+			_check(pr.level("chu") == 2 and pr.duel_time_bonus() == 1.0, "Chữ nghĩa cấp 2 -> +1 giây đối đáp")
+			main._xp("tieng", 80)
+			_check(pr.level("tieng") == 3 and q.suspect_mul > 1.1 and v.spots[0].respawn_mul < 0.9, "Tiếng tăm cấp 3 -> quan nghi nhanh hơn, nguyên liệu mọc nhanh hơn")
+			main.inv = {"tre": 12, "day_may": 3, "thoc": 0, "giun": 1}
+			main.rage = 100
+			main._check_win()
+			_finish_dialog()
+			_check(pr.bag["tre"] == 9 and pr.bag["day_may"] == 3, "thắng màn: túi mang theo (tối đa 9/loại): %s" % str(pr.bag))
+			_restart(1)
+			_check(main.inv["tre"] == 2 + 9 and main.inv["day_may"] == 1 + 3, "màn 2 bắt đầu với túi + gói nguyên liệu của màn: %s" % str(main.inv))
+			var p2 := Profile.new()
+			p2.load_from_disk()
+			_check(p2.xp == pr.xp and p2.bag == pr.bag, "hồ sơ lưu xuống đĩa và nạp lại đúng")
+			pr.reset()
+			pr.save()
+			step = 41
+		41:
 			print("XONG — số lỗi: %d" % fails)
 			quit(1 if fails > 0 else 0)
 	return false

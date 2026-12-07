@@ -36,6 +36,7 @@ var state: S = S.PATROL
 var wp_i := 0
 var state_t := 0.0
 var suspicion := 0.0
+var suspect_mul := 1.0           # Tiếng tăm cao -> nghi nhanh hơn
 var angry_t := 0.0
 var wet_t := 0.0
 var player: Player
@@ -271,7 +272,7 @@ func tick(delta: float) -> void:
 	var seen := can_see_player()
 	if seen and state != S.CHASE:
 		var near := SUSPECT_NEAR_BONUS if Village.gdist(position, player.position) < 140 else 0.0
-		suspicion = minf(suspicion + (SUSPECT_RATE + near) * delta, 100)
+		suspicion = minf(suspicion + (SUSPECT_RATE + near) * suspect_mul * delta, 100)
 		if state == S.PAUSE:
 			face_ground(Village.to_ground(player.position - position))
 		if suspicion >= 100:

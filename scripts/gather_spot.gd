@@ -16,6 +16,7 @@ const TEX := {
 		_rebuild()
 
 var available := true
+var respawn_mul := 1.0           # Tiếng tăm cao -> mọc nhanh hơn
 var timer := 0.0
 var t := 0.0
 var spr: Sprite2D
@@ -52,7 +53,7 @@ func take() -> bool:
 	if not available:
 		return false
 	available = false
-	timer = RESPAWN
+	timer = RESPAWN * respawn_mul
 	spr.modulate = Color(1, 1, 1, 0.25)
 	sparkle.visible = false
 	return true
