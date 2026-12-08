@@ -4,8 +4,11 @@ extends Control
 ## thì tâm cần gạt nhảy tới đó (kiểu "floating"), kéo để đi. Chuột cũng dùng được.
 ## Đọc hướng qua `dir` (Vector2, độ dài 0..1).
 
-const RADIUS := 78.0        # bán kính cần gạt
-const KNOB := 32.0
+const BASE_RADIUS := 78.0   # bán kính cần gạt
+const BASE_KNOB := 32.0
+
+var RADIUS := BASE_RADIUS
+var KNOB := BASE_KNOB
 const DEAD := 0.12
 
 var dir := Vector2.ZERO
@@ -14,6 +17,12 @@ var touch_id := -1
 var center := Vector2.ZERO
 var knob := Vector2.ZERO
 var rest := Vector2.ZERO
+
+
+func set_size_mul(m: float) -> void:
+	RADIUS = BASE_RADIUS * m
+	KNOB = BASE_KNOB * m
+	queue_redraw()
 
 
 func _ready() -> void:

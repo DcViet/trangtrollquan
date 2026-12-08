@@ -11,6 +11,8 @@ signal duel_answer(index: int)
 signal map_level_chosen(index: int)
 signal dialog_advance
 signal map_pressed
+signal map_back
+signal pause_pressed
 signal next_pressed
 
 const A := "res://assets/"
@@ -380,6 +382,18 @@ func _build_bottom() -> void:
 	hint_label.offset_bottom = -112
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint_label)
+	var pause := Button.new()
+	_style_button(pause, 18)
+	pause.text = "❚❚"
+	pause.focus_mode = Control.FOCUS_NONE
+	pause.anchor_left = 0.5
+	pause.anchor_right = 0.5
+	pause.offset_left = -26
+	pause.offset_right = 26
+	pause.offset_top = 10
+	pause.offset_bottom = 54
+	pause.pressed.connect(func(): pause_pressed.emit())
+	root.add_child(pause)
 
 
 func _build_toast() -> void:
@@ -630,8 +644,11 @@ func show_title() -> void:
 
 
 ## Bật/tắt điều khiển cảm ứng: joystick + nút nói chuyện; ô bẫy dồn sang phải nhường chỗ.
-func set_touch_mode(on: bool) -> void:
+func set_touch_mode(on: bool, size_mul := 1.0) -> void:
 	touch_mode = on
+	joystick.set_size_mul(size_mul)
+	wheel.pivot_offset = wheel.size
+	wheel.scale = Vector2.ONE * size_mul
 	joystick.visible = on
 	wheel.visible = on
 	# kiểu ARPG: vòng kỹ năng thay cho thanh bẫy + nút đặt + nút nói chuyện riêng
@@ -786,6 +803,14 @@ func _build_map() -> void:
 	var title := _outlined(_label("Hành trình của Quỳnh", 30, Color(1, 0.88, 0.45)), 8)
 	title.position = Vector2(18, 10)
 	map_layer.add_child(title)
+	var back := Button.new()
+	_style_button(back, 16)
+	back.text = "◀ Menu"
+	back.focus_mode = Control.FOCUS_NONE
+	back.position = Vector2(18, 56)
+	back.custom_minimum_size = Vector2(130, 44)
+	back.pressed.connect(func(): map_back.emit())
+	map_layer.add_child(back)
 	var pp := PanelContainer.new()
 	pp.add_theme_stylebox_override("panel", _panel_style())
 	pp.anchor_left = 1

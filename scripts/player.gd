@@ -7,6 +7,7 @@ const SPEED := 175.0          # px/giây trên mặt đất (~3.7 ô/giây)
 
 var in_hiding := false
 var joy := Vector2.ZERO          # hướng joystick ảo (màn hình), do main đưa vào
+var tint := Color.WHITE          # màu áo (trang phục)
 var invulnerable := false
 var inv_t := 0.0
 
@@ -42,5 +43,5 @@ func tick(delta: float) -> void:
 	var a := 0.55 if in_hiding else 1.0
 	if invulnerable:
 		a = 0.5 + 0.5 * absf(sin(inv_t * 12))
-	sprite.modulate = Color(1, 1, 1, a)
+	sprite.modulate = Color(tint.r, tint.g, tint.b, a)
 	tick_visual(delta)

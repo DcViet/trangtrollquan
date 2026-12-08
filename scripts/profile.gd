@@ -33,7 +33,35 @@ const XP_QUEST := 20           # xong nhiệm vụ
 const XP_SECRET := 5           # tìm được đồ ẩn
 const XP_WIN := 15             # thắng màn (vào Tiếng tăm)
 
+## Trang phục: đổi màu áo Quỳnh (modulate). unlock: điều kiện mở (sao tổng / huy hiệu / cấp)
+const OUTFITS := {
+	"nau": {"name": "Áo nâu làng", "tint": Color(1, 1, 1), "unlock": "", "desc": "Áo nâu sồng quen thuộc của Quỳnh."},
+	"cham": {"name": "Áo chàm", "tint": Color(0.62, 0.78, 1.0), "unlock": "stars:3", "desc": "Nhuộm chàm xứ Thanh. Mở khi có 3 sao."},
+	"luc": {"name": "Áo lục", "tint": Color(0.72, 1.0, 0.7), "unlock": "stars:6", "desc": "Xanh như lúa non. Mở khi có 6 sao."},
+	"tim": {"name": "Áo tím Huế", "tint": Color(0.9, 0.72, 1.0), "unlock": "badge:wet", "desc": "Mở khi được huy hiệu Ướt như chuột lột."},
+	"do": {"name": "Áo điều", "tint": Color(1.0, 0.6, 0.55), "unlock": "badge:daiphong", "desc": "Đỏ như hội làng. Mở khi được huy hiệu Thiết chúa Đại phong."},
+	"vang": {"name": "Áo gấm vàng", "tint": Color(1.0, 0.9, 0.5), "unlock": "level:muu:4", "desc": "Mưu mẹo cấp 4 mới xứng mặc."},
+	"den": {"name": "Áo the thâm", "tint": Color(0.55, 0.55, 0.62), "unlock": "stars:12", "desc": "Áo the của ông Trạng. Mở khi đủ 12 sao."},
+}
+const OUTFIT_ORDER := ["nau", "cham", "luc", "tim", "do", "vang", "den"]
+
+## Huy chương: thành tích tích luỹ cả hành trình
+const MEDALS := {
+	"first_win": {"name": "Trạng ra mắt", "desc": "Thắng màn đầu tiên", "tex": "badges/badge_boat_common.png"},
+	"all_levels": {"name": "Đi hết hành trình", "desc": "Thắng cả 4 màn", "tex": "badges/badge_seal_epic.png"},
+	"stars_12": {"name": "Trọn vẹn", "desc": "Đủ 12 sao", "tex": "badges/badge_cake_rare.png"},
+	"traps_50": {"name": "Vua bẫy", "desc": "50 bẫy trúng quan", "tex": "badges/badge_leaf_uncommon.png"},
+	"duels_10": {"name": "Miệng lưỡi Trạng", "desc": "Đối thắng 10 lần", "tex": "badges/badge_bell_uncommon.png"},
+	"quests_8": {"name": "Ơn làng", "desc": "Xong 8 nhiệm vụ", "tex": "badges/badge_hat_common.png"},
+}
+const MEDAL_ORDER := ["first_win", "all_levels", "stars_12", "traps_50", "duels_10", "quests_8"]
+
 var xp := {"muu": 0, "chu": 0, "tieng": 0}
+var outfit := "nau"
+var badges := {}            # huy hiệu đã từng đạt (tích luỹ qua mọi ván)
+var medals := {}
+var wins := 0
+var settings := {"music": 0.8, "sfx": 1.0, "touch": "auto", "joy_size": 1.0, "fullscreen": false}
 var bag := {"tre": 0, "day_may": 0, "thoc": 0, "giun": 0}
 var trap_count := 0
 var duel_wins := 0
@@ -102,6 +130,11 @@ func save() -> void:
 	cf.set_value("profile", "trap_count", trap_count)
 	cf.set_value("profile", "duel_wins", duel_wins)
 	cf.set_value("profile", "quests_done", quests_done)
+	cf.set_value("profile", "outfit", outfit)
+	cf.set_value("profile", "badges", badges)
+	cf.set_value("profile", "medals", medals)
+	cf.set_value("profile", "wins", wins)
+	cf.set_value("settings", "v", settings)
 	cf.save(SAVE_PATH)
 
 
@@ -114,6 +147,13 @@ func load_from_disk() -> void:
 	trap_count = cf.get_value("profile", "trap_count", 0)
 	duel_wins = cf.get_value("profile", "duel_wins", 0)
 	quests_done = cf.get_value("profile", "quests_done", 0)
+	outfit = cf.get_value("profile", "outfit", "nau")
+	badges = cf.get_value("profile", "badges", {})
+	medals = cf.get_value("profile", "medals", {})
+	wins = cf.get_value("profile", "wins", 0)
+	var sv: Dictionary = cf.get_value("settings", "v", {})
+	for k in sv:
+		settings[k] = sv[k]
 
 
 func reset() -> void:
@@ -122,3 +162,41 @@ func reset() -> void:
 	trap_count = 0
 	duel_wins = 0
 	quests_done = 0
+	outfit = "nau"
+	badges = {}
+	medals = {}
+	wins = 0
+
+
+# ---------- trang phục / huy chương ----------
+func outfit_unlocked(id: String, total_stars: int) -> bool:
+	var u: String = OUTFITS[id]["unlock"]
+	if u == "":
+		return true
+	var p := u.split(":")
+	match p[0]:
+		"stars":
+			return total_stars >= int(p[1])
+		"badge":
+			return badges.has(p[1])
+		"level":
+			return level(p[1]) >= int(p[2])
+	return false
+
+
+func outfit_tint() -> Color:
+	return OUTFITS.get(outfit, OUTFITS["nau"])["tint"]
+
+
+## Xét huy chương mới; trả về danh sách id vừa đạt.
+func check_medals(total_stars: int, levels_won: int, level_count: int) -> Array:
+	var got: Array = []
+	var cond := {
+		"first_win": wins >= 1, "all_levels": levels_won >= level_count, "stars_12": total_stars >= 12,
+		"traps_50": trap_count >= 50, "duels_10": duel_wins >= 10, "quests_8": quests_done >= 8,
+	}
+	for k in cond:
+		if cond[k] and not medals.has(k):
+			medals[k] = true
+			got.append(k)
+	return got

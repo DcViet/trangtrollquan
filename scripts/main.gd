@@ -24,7 +24,7 @@ const DUEL_TIME := 10.0          # giây để chọn vế đối (lần đầu)
 const DUEL_TIME_MIN := 5.0       # mỗi lần bị bắt sau, đếm nhanh hơn 2 giây
 const DUEL_RESULT_TIME := 2.4
 
-enum G { TITLE, MAP, DIALOG, PLAY, DUEL, END }
+enum G { TITLE, MAP, DIALOG, PLAY, DUEL, END, PAUSE }
 
 var village: Village
 var ents: Node2D
@@ -38,6 +38,7 @@ var traps: Array[Trap] = []
 var camera: Camera2D
 var tint: CanvasModulate
 var hud: Hud
+var menu: Menu
 
 var state: G = G.TITLE
 var level_i := 0
@@ -128,7 +129,21 @@ func _ready() -> void:
 	hud.dialog_advance.connect(_dialog_next)
 	_load_progress()
 	profile.load_from_disk()
-	hud.show_title()
+	menu = Menu.new()
+	add_child(menu)
+	menu.setup(profile, _total_stars(), Levels.LEVELS.size())
+	menu.play_pressed.connect(show_map)
+	menu.continue_pressed.connect(_resume)
+	menu.quit_level_pressed.connect(show_map)
+	menu.settings_changed.connect(_apply_settings)
+	menu.outfit_changed.connect(func():
+		if player:
+			player.tint = profile.outfit_tint())
+	menu.reset_requested.connect(_reset_all)
+	hud.map_back.connect(show_main_menu)
+	hud.pause_pressed.connect(_pause)
+	_apply_settings()
+	show_main_menu()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_debug_shots(a.substr(7))
@@ -152,15 +167,70 @@ func _save_progress() -> void:
 
 
 func _on_start_pressed() -> void:
-	if state == G.TITLE:
-		show_map()
-	else:
-		begin_level(level_i, false)
+	begin_level(level_i, false)
+
+
+func _total_stars() -> int:
+	var n := 0
+	for k in stars:
+		n += stars[k]
+	return n
+
+
+func show_main_menu() -> void:
+	_unload()
+	state = G.TITLE
+	hud.hide_dialog()
+	hud.hide_duel()
+	hud.map_layer.visible = false
+	hud.end_layer.visible = false
+	hud.title_layer.visible = false
+	hud.root.visible = false
+	menu.setup(profile, _total_stars(), Levels.LEVELS.size())
+	menu.show_screen("main")
+
+
+func _pause() -> void:
+	if state != G.PLAY:
+		return
+	state = G.PAUSE
+	player.velocity = Vector2.ZERO
+	menu.show_screen("pause")
+
+
+func _resume() -> void:
+	if state != G.PAUSE:
+		return
+	menu.hide_all()
+	state = G.PLAY
+
+
+func _apply_settings() -> void:
+	var st: Dictionary = profile.settings
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if st["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
+	var on := hud.touch_mode
+	match st["touch"]:
+		"on": on = true
+		"off": on = false
+		"auto": on = on or DisplayServer.is_touchscreen_available()
+	hud.set_touch_mode(on, st["joy_size"])
+	if state == G.PLAY or state == G.PAUSE:
+		camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
+
+
+func _reset_all() -> void:
+	profile.reset()
+	profile.save()
+	stars = {}
+	unlocked = 1
+	_save_progress()
+	menu.setup(profile, 0, Levels.LEVELS.size())
 
 
 func show_map() -> void:
 	_unload()
 	state = G.MAP
+	menu.hide_all()
 	hud.hide_dialog()
 	hud.hide_duel()
 	hud.show_map(unlocked, stars, profile)
@@ -200,6 +270,7 @@ func begin_level(i: int, intro := true) -> void:
 	player = Player.new()
 	ents.add_child(player)
 	player.start(village)
+	player.tint = profile.outfit_tint()
 	var vp: Dictionary = Levels.VILLAINS[level["villain"]]
 	quan = Quan.new()
 	ents.add_child(quan)
@@ -282,7 +353,8 @@ func _begin_play() -> void:
 	last_kind = ""
 	hud.hide_dialog()
 	hud.show_play()
-	camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
+	menu.hide_all()
+	_apply_settings()
 	_apply_profile()
 	hud.update_profile(profile)
 	_refresh_inventory()
@@ -655,6 +727,9 @@ func _check_win() -> void:
 	unlocked = maxi(unlocked, mini(level_i + 2, Levels.LEVELS.size()))
 	_save_progress()
 	_xp("tieng", Profile.XP_WIN)
+	profile.wins += 1
+	for m in profile.check_medals(_total_stars(), stars.size(), Levels.LEVELS.size()):
+		hud.toast("Huy chương mới: %s!" % Profile.MEDALS[m]["name"], Color(1, 0.85, 0.4))
 	for k in profile.bag:
 		profile.bag[k] = mini(inv[k], 9)       # mang tối đa 9 mỗi loại sang màn sau
 	profile.save()
@@ -696,6 +771,7 @@ func _badge(k: String) -> void:
 	if badges.has(k):
 		return
 	badges[k] = true
+	profile.badges[k] = true
 	hud.set_badge(k)
 	hud.toast("Huy hiệu mới: %s!" % Hud.BADGES[k]["name"], Color(0.6, 0.9, 1))
 
@@ -909,8 +985,8 @@ func _talk_nearest() -> bool:
 
 func _input(e: InputEvent) -> void:
 	# chạm màn hình lần đầu -> hiện joystick (trình duyệt điện thoại không báo trước là có cảm ứng)
-	if e is InputEventScreenTouch and not hud.touch_mode:
-		hud.set_touch_mode(true)
+	if e is InputEventScreenTouch and not hud.touch_mode and profile.settings["touch"] == "auto":
+		hud.set_touch_mode(true, profile.settings["joy_size"])
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -925,18 +1001,31 @@ func _unhandled_input(e: InputEvent) -> void:
 				_dialog_next()
 			return
 		G.TITLE:
-			if key and e.physical_keycode in [KEY_ENTER, KEY_SPACE]:
-				show_map()
+			if key and e.physical_keycode == KEY_ESCAPE and menu.current != "main":
+				menu.go_back()
 			return
-		G.MAP, G.END:
+		G.PAUSE:
+			if key and e.physical_keycode == KEY_ESCAPE:
+				if menu.current == "settings":
+					menu.go_back()
+				else:
+					_resume()
+			return
+		G.MAP:
+			if key and e.physical_keycode == KEY_ESCAPE:
+				show_main_menu()
+			return
+		G.END:
 			return
 	if key:
 		match e.physical_keycode:
+			KEY_ESCAPE:
+				_pause()
 			KEY_E:
 				if not _talk_nearest():
 					_place_trap()
 			KEY_J:
-				hud.set_touch_mode(not hud.touch_mode)   # bật/tắt điều khiển cảm ứng để thử trên máy tính
+				hud.set_touch_mode(not hud.touch_mode, profile.settings["joy_size"])   # thử trên máy tính
 				camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
 			KEY_SPACE:
 				_place_trap()
@@ -978,7 +1067,22 @@ func _debug_shots(dir: String) -> void:
 	var vp := get_viewport()
 	var shot := func(n: String): vp.get_texture().get_image().save_png(dir + "/" + n + ".png")
 	await get_tree().create_timer(0.8).timeout
-	shot.call("01_title")
+	shot.call("01_menu")
+	stars = {"lang_que": 3, "cho_huyen": 2}
+	profile.badges = {"wet": true, "hide": true}
+	profile.medals = {"first_win": true}
+	menu.setup(profile, _total_stars(), Levels.LEVELS.size())
+	menu.show_screen("character")
+	await get_tree().create_timer(0.4).timeout
+	shot.call("01b_character")
+	menu._show_tab("medals")
+	await get_tree().create_timer(0.3).timeout
+	shot.call("01c_medals")
+	menu.show_screen("settings")
+	await get_tree().create_timer(0.3).timeout
+	shot.call("01d_settings")
+	profile.badges = {}
+	profile.medals = {}
 	unlocked = 4
 	stars = {"lang_que": 3, "cho_huyen": 2}
 	show_map()

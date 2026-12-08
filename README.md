@@ -4,9 +4,21 @@
 
 Thể loại chơi khăm (prank), nhưng **không lẻn vào nhà**: mỗi màn là một vùng đất mở. Quỳnh đi khắp nơi nhặt nguyên liệu, giúp dân, tìm đồ ẩn, đặt bẫy **ngoài đường** trên lộ trình của kẻ hống hách, rồi lẩn vào bụi tre xem hắn dính bẫy.
 
+## Menu, nhân vật, cài đặt (bố cục mobile ngang)
+
+- **Menu chính:** thanh trên (chân dung, tên, cấp 3 chỉ số, tổng sao), cột nút trái *Nhân vật* / *Cài đặt*, nút **CHƠI** lớn góc phải dưới.
+- **Nhân vật:** khung xem trước Quỳnh bên trái, 4 tab bên phải:
+  - *Trang phục*: 7 màu áo, mở dần theo sao / huy hiệu / cấp Mưu mẹo; bấm **Mặc** là Quỳnh trong trận đổi màu áo.
+  - *Huy hiệu*: 7 huy hiệu trong trận, tích luỹ qua mọi ván (không mất khi chơi lại).
+  - *Huy chương*: 6 thành tích cả hành trình (thắng màn đầu, đi hết 4 màn, đủ 12 sao, 50 bẫy, 10 lần đối thắng, 8 nhiệm vụ).
+  - *Chỉ số*: thanh XP, tổng kết, túi mang theo.
+- **Cài đặt:** nhạc / âm thanh (lưu sẵn, chưa có âm), điều khiển cảm ứng (tự động / luôn bật / luôn tắt), cỡ joystick & nút, toàn màn hình, xoá tiến độ (có xác nhận).
+- **Tạm dừng** trong trận: nút ❚❚ trên cùng hoặc ESC → tiếp tục / cài đặt / về bản đồ. ESC ở bản đồ về menu.
+- Bộ dựng UI dùng chung ở `scripts/ui_kit.gd` (khung, nút, chữ, thanh, slider theo bộ ảnh `ui/`).
+
 ## Hành trình
 
-Bấm "Bắt đầu chơi" → **bản đồ vùng** → chọn màn. Thắng màn nào mở màn sau; tiến độ và số sao tự lưu (`user://progress.cfg`).
+Bấm **CHƠI** → **bản đồ vùng** → chọn màn. Thắng màn nào mở màn sau; tiến độ và số sao tự lưu (`user://progress.cfg`).
 
 | Màn | Nơi | Phản diện | Điểm riêng |
 |---|---|---|---|
@@ -102,7 +114,9 @@ scenes/levels/level_N.tscn BẢN ĐỒ 4 MÀN — mở và sửa trực tiếp t
 scenes/village_tiles.tres bộ ô isometric (cỏ, đường, nước, cầu, ruộng)
 shaders/terrain.gdshader  vẽ mặt đất: hoà trộn mép cỏ/đường/nước, bờ ruộng, nước gợn, bóng mây
 scripts/village.gd        dựng màn lúc chạy: mặt đất, va chạm nước, navmesh, tầm nhìn, gom NPC/đồ ẩn/lộ trình
-scripts/profile.gd        HỒ SƠ TRẠNG: 3 chỉ số, XP, hiệu ứng cấp độ, túi mang theo, lưu/nạp
+scripts/profile.gd        HỒ SƠ TRẠNG: 3 chỉ số, XP, túi mang theo, trang phục, huy hiệu tích luỹ, huy chương, cài đặt
+scripts/menu.gd           menu chính, màn Nhân vật (4 tab), Cài đặt, Tạm dừng
+scripts/ui_kit.gd         bộ dựng giao diện dùng chung
 scripts/levels.gd         DỮ LIỆU HÀNH TRÌNH: 4 màn, cốt truyện, phản diện, nhiệm vụ, đồ ẩn, bẫy được dùng
 scripts/quest_npc.gd      dân làng giao nhiệm vụ (kéo thả được)
 scripts/secret.gd         đồ ẩn (kéo thả được)
@@ -120,7 +134,7 @@ scripts/joystick.gd       joystick ảo (kiểu nổi: chạm đâu tâm cần �
 scripts/skill_wheel.gd    vòng kỹ năng kiểu ARPG: nút tròn xếp cung, hồi chiêu, bấm là đặt
 tools/layouts/level_N.gd  bố cục từng màn mô tả bằng đường cong (sông, đường, nhà, cây, lộ trình...)
 tools/build_levels.gd     sinh level_N.tscn từ layouts (GHI ĐÈ bản đồ đã sửa tay!)
-tools/play_test.gd        thử 13 nhóm tình huống tự động trên cả 4 màn
+tools/play_test.gd        thử 14 nhóm tình huống tự động trên cả 4 màn
 assets/                   chép từ Trang_Quynh_Bo_Asset (assets/ + bo_sung/)
 ```
 

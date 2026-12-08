@@ -383,6 +383,43 @@ func _physics_process(delta: float) -> bool:
 				main.hud.set_touch_mode(false)
 				step = 43
 		43:
+			print("Tình huống 14: menu, trang phục, huy chương, cài đặt, tạm dừng")
+			var pr: Profile = main.profile
+			pr.reset()
+			main.stars = {}
+			main.show_main_menu()
+			_check(main.state == main.G.TITLE and main.menu.current == "main", "về menu chính")
+			_check(pr.outfit_unlocked("nau", 0) and not pr.outfit_unlocked("cham", 0), "áo nâu mở sẵn, áo chàm khoá khi 0 sao")
+			_check(pr.outfit_unlocked("cham", 3), "áo chàm mở khi đủ 3 sao")
+			pr.badges["wet"] = true
+			_check(pr.outfit_unlocked("tim", 0), "áo tím mở khi có huy hiệu Ướt như chuột lột")
+			pr.outfit = "tim"
+			main.menu.show_screen("character")
+			_check(main.menu.current == "character" and main.menu.preview.modulate == pr.outfit_tint(), "màn Nhân vật: xem trước đúng màu áo đang mặc")
+			main.stars = {"lang_que": 3}
+			pr.wins = 1
+			var got := pr.check_medals(3, 1, 4)
+			_check(got == ["first_win"] and pr.medals.has("first_win"), "huy chương Trạng ra mắt sau màn thắng đầu")
+			main.menu.show_screen("settings")
+			main.menu.s_joy.value = 1.3
+			main.menu.s_touch.select(1)
+			main.menu._apply_settings()
+			var p2 := Profile.new()
+			p2.load_from_disk()
+			_check(is_equal_approx(p2.settings["joy_size"], 1.3) and p2.settings["touch"] == "on", "cài đặt lưu xuống đĩa")
+			_restart(0)
+			_check(main.hud.touch_mode and main.hud.joystick.RADIUS > Joystick.BASE_RADIUS * 1.2 and p.tint == pr.outfit_tint(), "vào màn: cảm ứng luôn bật, joystick to hơn, Quỳnh mặc áo tím")
+			main._pause()
+			_check(main.state == main.G.PAUSE and main.menu.current == "pause", "ESC -> tạm dừng")
+			main._resume()
+			_check(main.state == main.G.PLAY and not main.menu.is_open(), "tiếp tục -> chơi tiếp")
+			pr.settings["touch"] = "auto"
+			pr.settings["joy_size"] = 1.0
+			pr.reset()
+			pr.save()
+			main.hud.set_touch_mode(false)
+			step = 44
+		44:
 			print("XONG — số lỗi: %d" % fails)
 			quit(1 if fails > 0 else 0)
 	return false
