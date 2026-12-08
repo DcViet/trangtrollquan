@@ -39,6 +39,10 @@ var camera: Camera2D
 var tint: CanvasModulate
 var hud: Hud
 var menu: Menu
+var dm: Node                   # autoload DialogueManager (lấy qua cây để test -s cũng chạy)
+var audio: Node                # autoload Audio
+var story: Resource            # dialogue/story.dialogue (Dialogue Manager)
+var dm_line = null             # DialogueLine đang hiện
 
 var state: G = G.TITLE
 var level_i := 0
@@ -129,6 +133,9 @@ func _ready() -> void:
 	hud.dialog_advance.connect(_dialog_next)
 	_load_progress()
 	profile.load_from_disk()
+	dm = get_tree().root.get_node("DialogueManager")
+	audio = get_tree().root.get_node("Audio")
+	story = dm.create_resource_from_text(FileAccess.get_file_as_string("res://dialogue/story.dialogue"))
 	menu = Menu.new()
 	add_child(menu)
 	menu.setup(profile, _total_stars(), Levels.LEVELS.size())
@@ -188,6 +195,7 @@ func show_main_menu() -> void:
 	hud.root.visible = false
 	menu.setup(profile, _total_stars(), Levels.LEVELS.size())
 	menu.show_screen("main")
+	audio.music("menu")
 
 
 func _pause() -> void:
@@ -207,6 +215,7 @@ func _resume() -> void:
 
 func _apply_settings() -> void:
 	var st: Dictionary = profile.settings
+	audio.set_volumes(st["music"], st["sfx"])
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if st["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	var on := hud.touch_mode
 	match st["touch"]:
@@ -303,7 +312,7 @@ func begin_level(i: int, intro := true) -> void:
 	hud.set_villain(quan.display_name, quan.sprite_tint)
 	_reset_state()
 	if intro:
-		_play_dialog(level["intro"], _begin_play, "Màn %d — %s" % [i + 1, level["title"]], level["subtitle"])
+		_play_story("lv_%s_intro" % level["id"], _begin_play, "Màn %d — %s" % [i + 1, level["title"]], level["subtitle"])
 	else:
 		_begin_play()
 
@@ -349,6 +358,7 @@ func _reset_state() -> void:
 func _begin_play() -> void:
 	state = G.PLAY
 	warmup = 3
+	audio.music("village")
 	skill_cd.clear()
 	last_kind = ""
 	hud.hide_dialog()
@@ -389,26 +399,63 @@ func _bust(char_name: String) -> Texture2D:
 	return at
 
 
+## Lời thoại viết sẵn (mảng [ai, câu]) — dùng cho câu sinh động theo tình huống
 func _play_dialog(lines: Array, cb: Callable, title := "", sub := "") -> void:
 	state = G.DIALOG
 	player.velocity = Vector2.ZERO
 	player.moving = false
 	dialog_queue = lines.duplicate()
+	dm_line = null
 	dialog_cb = cb
 	dialog_title = title
 	dialog_sub = sub
 	_dialog_next()
 
 
+## Đoạn thoại trong dialogue/story.dialogue (Dialogue Manager), theo tên đoạn "~ title"
+func _play_story(title_id: String, cb: Callable, title := "", sub := "") -> void:
+	state = G.DIALOG
+	player.velocity = Vector2.ZERO
+	player.moving = false
+	dialog_queue = []
+	dialog_cb = cb
+	dialog_title = title
+	dialog_sub = sub
+	dm_line = await dm.get_next_dialogue_line(story, title_id)
+	_show_dm_line()
+
+
+func _show_dm_line() -> void:
+	if state != G.DIALOG:
+		return
+	if dm_line == null:
+		_dialog_finish()
+		return
+	var sp := _speaker(dm_line.character)
+	hud.show_dialog_line(sp[0], dm_line.text, sp[1], sp[2], sp[3], dialog_title, dialog_sub)
+	dialog_title = ""
+	dialog_sub = ""
+
+
+func _dialog_finish() -> void:
+	hud.hide_dialog()
+	var cb := dialog_cb
+	dialog_cb = Callable()
+	if cb.is_valid():
+		cb.call()
+
+
 func _dialog_next() -> void:
 	if state != G.DIALOG:
 		return
+	audio.play("ui_click", 0.6)
+	if dm_line != null:
+		var nxt = await dm.get_next_dialogue_line(story, dm_line.next_id)
+		dm_line = nxt
+		_show_dm_line()
+		return
 	if dialog_queue.is_empty():
-		hud.hide_dialog()
-		var cb := dialog_cb
-		dialog_cb = Callable()
-		if cb.is_valid():
-			cb.call()
+		_dialog_finish()
 		return
 	var line: Array = dialog_queue.pop_front()
 	var sp := _speaker(line[0])
@@ -499,7 +546,7 @@ func _talk(npc: QuestNpc) -> void:
 	var q: Dictionary = Levels.QUESTS[id]
 	match quest_state[id]:
 		0:
-			_play_dialog(q["start"], func():
+			_play_story("quest_%s_start" % id, func():
 				quest_state[id] = 1
 				npc.set_state(1)
 				_on_progress()
@@ -507,7 +554,7 @@ func _talk(npc: QuestNpc) -> void:
 		1:
 			_play_dialog([[id, _remind(id)]], _begin_play_resume)
 		2:
-			_play_dialog(q["done"], func():
+			_play_story("quest_%s_done" % id, func():
 				quest_state[id] = 3
 				npc.set_state(3)
 				_give_reward(q["reward"])
@@ -516,7 +563,7 @@ func _talk(npc: QuestNpc) -> void:
 				_update_quest_ui()
 				_begin_play_resume())
 		3:
-			_play_dialog([[id, "Cảm ơn cháu nhé, Quỳnh!"]], _begin_play_resume)
+			_play_story("quest_%s_thanks" % id, _begin_play_resume)
 
 
 func _begin_play_resume() -> void:
@@ -562,7 +609,6 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	feast_cd = maxf(feast_cd - delta, 0)
 	time_left -= delta
-	player.joy = hud.joystick.dir
 	player.tick(delta)
 	for w in watchers:
 		w.tick(delta)
@@ -575,6 +621,7 @@ func _physics_process(delta: float) -> void:
 		if s.available and Village.gdist(player.position, s.position) < 34 and s.take():
 			var amount := 2 if s.res == "thoc" else 1
 			inv[s.res] += amount
+			audio.play("pickup", 0.7, randf_range(0.95, 1.1))
 			hud.toast("+%d %s" % [amount, Hud.RES_NAME[s.res]], Color(0.75, 1, 0.6))
 			_refresh_inventory()
 	for s in village.secrets:
@@ -671,6 +718,7 @@ func _trap_hit(t: Trap) -> void:
 	traps_hit += 1
 	trap_kinds[t.kind] = trap_kinds.get(t.kind, 0) + 1
 	var splashed := quan.hit_by_trap(t.kind, t.at)
+	audio.play("splash" if splashed else "hit")
 	var gain: float = Trap.DEFS[t.kind]["rage"]
 	if splashed:
 		gain += WATER_RAGE_BONUS
@@ -735,7 +783,8 @@ func _check_win() -> void:
 	profile.save()
 	var summary := "Dính %d bẫy · Bị bắt %d lần · Nhiệm vụ %s · Đồ ẩn %d/%d" % [
 		traps_hit, times_caught, "đủ" if all_q else "chưa đủ", _secrets_found(), village.secrets.size()]
-	_play_dialog(level["outro"], func(): _end(true, summary, st))
+	audio.play("win")
+	_play_story("lv_%s_outro" % level["id"], func(): _end(true, summary, st))
 
 
 func _on_feast_revealed() -> void:
@@ -754,6 +803,7 @@ func _xp(stat: String, amount: int) -> void:
 	var lv := profile.gain(stat, amount)
 	hud.update_profile(profile)
 	if lv > 0:
+		audio.play("levelup")
 		hud.level_up(stat, lv)
 		_apply_profile()
 
@@ -772,6 +822,7 @@ func _badge(k: String) -> void:
 		return
 	badges[k] = true
 	profile.badges[k] = true
+	audio.play("badge")
 	hud.set_badge(k)
 	hud.toast("Huy hiệu mới: %s!" % Hud.BADGES[k]["name"], Color(0.6, 0.9, 1))
 
@@ -843,6 +894,7 @@ func _place_trap() -> void:
 	t.setup(k, pos, seen_by != null)
 	skill_cd[k] = 1.0
 	last_kind = k
+	audio.play("place")
 	ents.add_child(t)
 	traps.append(t)
 	if seen_by:
@@ -877,6 +929,7 @@ func _start_duel() -> void:
 		w.velocity = Vector2.ZERO
 		w.moving = false
 	duel_catcher.say("Tóm được rồi nhé!", 1.5)
+	audio.play("caught")
 	hud.set_villain(duel_catcher.display_name, duel_catcher.sprite_tint)
 	duel_q = DuelData.QUESTIONS[duel_pool.pop_back()]
 	duel_opts = [duel_q["a"]] + duel_q["wrong"]
@@ -904,6 +957,7 @@ func _duel_answer(i: int) -> void:
 		return
 	duel_done = true
 	duel_ok = i == duel_correct
+	audio.play("duel_ok" if duel_ok else "duel_fail")
 	var quynh_line := "Ờ... ờ... con quên mất rồi ạ!"
 	if i >= 0:
 		quynh_line = "%s, %s!" % [duel_q["q"], duel_opts[i]]
@@ -997,40 +1051,39 @@ func _unhandled_input(e: InputEvent) -> void:
 				_duel_answer(e.physical_keycode - KEY_1)
 			return
 		G.DIALOG:
-			if key and e.physical_keycode in [KEY_SPACE, KEY_E, KEY_ENTER]:
+			if e.is_action_pressed("confirm") or e.is_action_pressed("interact"):
 				_dialog_next()
 			return
 		G.TITLE:
-			if key and e.physical_keycode == KEY_ESCAPE and menu.current != "main":
+			if e.is_action_pressed("pause") and menu.current != "main":
 				menu.go_back()
 			return
 		G.PAUSE:
-			if key and e.physical_keycode == KEY_ESCAPE:
+			if e.is_action_pressed("pause"):
 				if menu.current == "settings":
 					menu.go_back()
 				else:
 					_resume()
 			return
 		G.MAP:
-			if key and e.physical_keycode == KEY_ESCAPE:
+			if e.is_action_pressed("pause"):
 				show_main_menu()
 			return
 		G.END:
 			return
-	if key:
-		match e.physical_keycode:
-			KEY_ESCAPE:
-				_pause()
-			KEY_E:
-				if not _talk_nearest():
-					_place_trap()
-			KEY_J:
-				hud.set_touch_mode(not hud.touch_mode, profile.settings["joy_size"])   # thử trên máy tính
-				camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
-			KEY_SPACE:
-				_place_trap()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-				_select(e.physical_keycode - KEY_1)
+	# đang chơi — action từ InputMap (bàn phím, tay cầm)
+	if e.is_action_pressed("pause"):
+		_pause()
+	elif e.is_action_pressed("interact"):
+		if not _talk_nearest():
+			_place_trap()
+	elif e.is_action_pressed("toggle_touch"):
+		hud.set_touch_mode(not hud.touch_mode, profile.settings["joy_size"])   # thử trên máy tính
+		camera.zoom = Vector2.ONE * (CAMERA_ZOOM_TOUCH if hud.touch_mode else CAMERA_ZOOM)
+	elif e.is_action_pressed("place_trap"):
+		_place_trap()
+	elif key and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6:
+		_select(e.physical_keycode - KEY_1)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var at := get_global_mouse_position()
 		var npc := _nearest_npc(at, 40.0)

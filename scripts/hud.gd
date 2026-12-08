@@ -42,7 +42,7 @@ var res_labels := {}
 var trap_buttons: Array[Button] = []
 var place_btn: Button
 var talk_btn: Button
-var joystick: Joystick
+var joystick: VirtualJoystick
 var wheel: SkillWheel
 var trap_bar: HBoxContainer
 var touch_mode := false
@@ -335,12 +335,20 @@ func _build_bottom() -> void:
 	place_btn.pressed.connect(func(): place_pressed.emit())
 	root.add_child(place_btn)
 	# ---- điều khiển cảm ứng (ẩn cho tới khi phát hiện màn hình chạm) ----
-	joystick = Joystick.new()
+	# VirtualJoystick có sẵn trong Godot 4.7: tự bắn 4 action move_* (dùng chung với bàn phím/tay cầm)
+	joystick = VirtualJoystick.new()
+	joystick.joystick_mode = 1          # Dynamic: chạm đâu, cần gạt hiện ở đó
+	joystick.visibility_mode = 0        # Always (ta tự bật/tắt theo chế độ cảm ứng)
+	joystick.action_left = "move_left"
+	joystick.action_right = "move_right"
+	joystick.action_up = "move_up"
+	joystick.action_down = "move_down"
+	joystick.deadzone_ratio = 0.12
 	joystick.anchor_top = 1
 	joystick.anchor_bottom = 1
 	joystick.offset_left = 16
-	joystick.offset_right = 276
-	joystick.offset_top = -370
+	joystick.offset_right = 300
+	joystick.offset_top = -390
 	joystick.offset_bottom = -110
 	joystick.visible = false
 	root.add_child(joystick)
@@ -646,7 +654,8 @@ func show_title() -> void:
 ## Bật/tắt điều khiển cảm ứng: joystick + nút nói chuyện; ô bẫy dồn sang phải nhường chỗ.
 func set_touch_mode(on: bool, size_mul := 1.0) -> void:
 	touch_mode = on
-	joystick.set_size_mul(size_mul)
+	joystick.joystick_size = 150.0 * size_mul
+	joystick.tip_size = 60.0 * size_mul
 	wheel.pivot_offset = wheel.size
 	wheel.scale = Vector2.ONE * size_mul
 	joystick.visible = on

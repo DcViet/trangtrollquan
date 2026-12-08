@@ -1,0 +1,165 @@
+# Cốt truyện & lời NPC — Trạng Troll Quan (Dialogue Manager)
+# Tên nhân vật = id: narrator / quynh / villain / guard / id người giao việc (Levels.QUESTS)
+# Sửa ở đây, không cần sửa code. Mỗi đoạn bắt đầu bằng '~ tên_đoạn', kết thúc '=> END'.
+
+## ===== Màn: Làng quê =====
+~ lv_lang_que_intro
+narrator: Năm ấy, quan Tri phủ về làng Quỳnh thu thuế. Thuế thóc, thuế muối, thuế cả... tiếng gà gáy.
+ba_tu: Quỳnh ơi, quan tịch thu cả con chim cút của bà rồi!
+villain: E hèm! Làng này nộp thuế chậm, ta phải ở lại tuần tra cho nghiêm!
+quynh: Quan thích tuần tra à? Để cháu dọn đường cho quan... toàn bẫy là bẫy.
+=> END
+
+~ lv_lang_que_outro
+villain: Làng này toàn đứa ranh ma! Ta về phủ đây, không thu thuế nữa!
+narrator: Quan Tri phủ bỏ về. Nhưng tiếng tăm Quỳnh đã bay tới tai Phú ông ở chợ huyện...
+=> END
+
+## ===== Màn: Chợ huyện =====
+~ lv_cho_huyen_intro
+narrator: Chợ huyện đông vui, nhưng ai cũng sợ Phú ông: cân điêu, cho vay nặng lãi, ăn chịu không trả.
+co_xoi: Lão ăn quỵt ba nồi xôi của chị rồi đấy, Quỳnh ạ.
+villain: Ta giàu nhất huyện! Cả cái chợ này là của ta!
+quynh: Lão tham ăn lắm à? Thế thì một nắm mồi thơm là lão chạy từ đầu chợ tới cuối chợ.
+=> END
+
+~ lv_cho_huyen_outro
+villain: Thôi thôi, ta trả nợ, trả cá, trả cả xôi! Đừng bẫy ta nữa!
+narrator: Chuyện đến tai quan Huyện. Quan sai lính lệ ngày đêm lùng bắt Quỳnh...
+=> END
+
+## ===== Màn: Phủ quan Huyện =====
+~ lv_phu_huyen_intro
+narrator: Phủ quan Huyện tường cao cổng kín, lính lệ đi tuần ngày đêm.
+guard: Quan có lệnh: thấy thằng Quỳnh là bắt!
+villain: Ta không như lão Tri phủ đâu. Mắt ta tinh lắm!
+quynh: Mắt tinh mà chân không nhìn đường thì vẫn ngã như thường.
+=> END
+
+~ lv_phu_huyen_outro
+villain: Thằng bé này... tài thật. Ta phải tâu lên Chúa mới được.
+narrator: Chúa nghe tiếng Quỳnh, liền cho vời vào kinh.
+=> END
+
+## ===== Màn: Kinh thành =====
+~ lv_kinh_thanh_intro
+narrator: Kinh thành lộng lẫy. Chúa ăn đủ sơn hào hải vị mà vẫn chán, ngày ngày đi dạo vườn ngự.
+villain: Nghe nói ngươi có món ăn lạ? Dâng lên đây!
+quynh: Bẩm, nhà thần có món 'mầm đá'. Xin Chúa ngự giá tới... chờ chín ạ.
+narrator: Chúa kén ăn, chẳng thèm mồi thơm ven đường. Chỉ có mầm đá mới dụ được Chúa.
+=> END
+
+~ lv_kinh_thanh_outro
+villain: Đại phong... gió lớn... lọ tương! Ha ha ha, ngươi giỏi lắm, Quỳnh!
+narrator: Từ đó tiếng Trạng Quỳnh vang khắp nơi, quan lại nghe tên là chột dạ. HẾT.
+=> END
+
+## ===== Nhiệm vụ: Con chim cút của bà (Bà Tú) =====
+~ quest_ba_tu_start
+ba_tu: Quỳnh ơi! Lính quan bắt mất con chim cút của bà, nhốt đâu sau dinh quan ấy.
+quynh: Bà đừng lo, cháu đi tìm cho bà.
+=> END
+
+~ quest_ba_tu_done
+ba_tu: Ôi con chim của bà! Cháu giỏi quá. Bà dạy cháu làm bẫy chim nhé — rắc thóc là chim bay tới ngay.
+=> END
+
+~ quest_ba_tu_thanks
+ba_tu: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Cho quan tắm sông (Bà Hai bán cá) =====
+~ quest_ba_hai_start
+ba_hai: Quan bắt tôi nộp cá ba lần một tháng. Cháu mà cho lão ngã tõm xuống sông một lần thì bõ ghét!
+quynh: Dây vấp đặt trên cầu là xong ạ.
+=> END
+
+~ quest_ba_hai_done
+ba_hai: Ha ha! Ướt như chuột lột! Đây, cái lờ cua của chồng bà — cháu cầm lấy mà dùng.
+=> END
+
+~ quest_ba_hai_thanks
+ba_hai: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Giỏ cá bị cân điêu (Cô bán xôi) =====
+~ quest_co_xoi_start
+co_xoi: Phú ông cân điêu, lấy không của chị bà bán cá cả giỏ cá chép, giấu sau nhà lão.
+quynh: Để em lấy lại cho.
+=> END
+
+~ quest_co_xoi_done
+co_xoi: Giỏ cá đây rồi! Em cầm ít tre với thóc này mà làm việc.
+=> END
+
+~ quest_co_xoi_thanks
+co_xoi: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Chim vỡ tổ giữa chợ (Bà hàng nước) =====
+~ quest_ong_nhieu_start
+ong_nhieu: Lão Phú ông ngày nào cũng uống chịu nước của tôi. Cho lão một trận chim vỡ tổ giữa chợ đi!
+=> END
+
+~ quest_ong_nhieu_done
+ong_nhieu: Ha ha, lão chạy cong đuôi! Cháu thêm một mạng phòng thân nhé.
+=> END
+
+~ quest_ong_nhieu_thanks
+ong_nhieu: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Tờ khế đất (Bà cụ làng Đông) =====
+~ quest_ba_cu_start
+ba_cu: Quan huyện lấy mất tờ khế đất nhà tôi, bảo là 'giữ hộ'. Nghe nói lão cất ở chỗ kín trong phủ.
+quynh: Lính canh nhiều thật, nhưng cháu sẽ lẻn vào.
+=> END
+
+~ quest_ba_cu_done
+ba_cu: Phúc đức quá! Có tờ khế này nhà tôi không mất ruộng nữa.
+=> END
+
+~ quest_ba_cu_thanks
+ba_cu: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Dạy lính lệ một bài (Chú tiều phu) =====
+~ quest_chu_tieu_start
+chu_tieu: Lính lệ quan huyện chặt trộm tre của tôi. Cho chúng nó dính bẫy hai lần đi cháu!
+=> END
+
+~ quest_chu_tieu_done
+chu_tieu: Đáng đời! Bó tre này cháu cầm lấy.
+=> END
+
+~ quest_chu_tieu_thanks
+chu_tieu: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Cá chép vàng tiến chúa (Thị nữ) =====
+~ quest_thi_nu_start
+thi_nu: Chúa bắt dân nộp cá chép vàng. Có một con sổng ra ao sen sau chùa — cậu tìm giúp, kẻo dân làng bị phạt.
+=> END
+
+~ quest_thi_nu_done
+thi_nu: Cảm ơn cậu! Đây, chút tre với thóc trong bếp.
+=> END
+
+~ quest_thi_nu_thanks
+thi_nu: Cảm ơn cháu nhé, Quỳnh!
+=> END
+
+## ===== Nhiệm vụ: Món ăn lạ dâng chúa (Ông bếp) =====
+~ quest_ong_bep_start
+ong_bep: Chúa chán hết sơn hào hải vị, đòi món lạ. Tôi mà không dâng được thì mất đầu!
+quynh: Ông cứ để cháu. Cháu có món 'mầm đá'...
+=> END
+
+~ quest_ong_bep_done
+ong_bep: Chúa ăn tương mà khen ngon! Cậu cứu cái đầu tôi rồi.
+=> END
+
+~ quest_ong_bep_thanks
+ong_bep: Cảm ơn cháu nhé, Quỳnh!
+=> END
+

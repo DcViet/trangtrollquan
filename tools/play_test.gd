@@ -20,6 +20,11 @@ var loop_guard := false
 
 
 func _init() -> void:
+	# chạy bằng -s nên không có autoload: tự nạp DialogueManager và Audio như lúc chơi thật
+	for a in [["DialogueManager", "res://addons/dialogue_manager/dialogue_manager.gd"], ["Audio", "res://scripts/audio.gd"]]:
+		var n: Node = load(a[1]).new()
+		n.name = a[0]
+		root.add_child.call_deferred(n)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.set("auto_test", true)
 	root.add_child.call_deferred(main)
@@ -358,11 +363,11 @@ func _physics_process(delta: float) -> bool:
 			main.hud.set_touch_mode(true)
 			_check(main.hud.joystick.visible, "bật chế độ cảm ứng -> joystick hiện")
 			pot = p.position
-			main.hud.joystick.dir = Vector2(1, 0)
+			Input.action_press("move_right")      # VirtualJoystick của Godot cũng bắn action này
 			step = 42
 		42:
 			if t > 1.5:
-				main.hud.joystick.dir = Vector2.ZERO
+				Input.action_release("move_right")
 				_check(p.position.x - pot.x > 100, "kéo cần sang phải -> Quỳnh đi sang phải (%d px)" % int(p.position.x - pot.x))
 				p.position = _npc("ba_tu").position + Vector2(-30, 10)
 				main._physics_process(1.0 / 60)
@@ -408,7 +413,7 @@ func _physics_process(delta: float) -> bool:
 			p2.load_from_disk()
 			_check(is_equal_approx(p2.settings["joy_size"], 1.3) and p2.settings["touch"] == "on", "cài đặt lưu xuống đĩa")
 			_restart(0)
-			_check(main.hud.touch_mode and main.hud.joystick.RADIUS > Joystick.BASE_RADIUS * 1.2 and p.tint == pr.outfit_tint(), "vào màn: cảm ứng luôn bật, joystick to hơn, Quỳnh mặc áo tím")
+			_check(main.hud.touch_mode and main.hud.joystick.joystick_size > 150.0 * 1.2 and p.tint == pr.outfit_tint(), "vào màn: cảm ứng luôn bật, joystick to hơn, Quỳnh mặc áo tím")
 			main._pause()
 			_check(main.state == main.G.PAUSE and main.menu.current == "pause", "ESC -> tạm dừng")
 			main._resume()
